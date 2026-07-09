@@ -1,0 +1,72 @@
+import numpy as np
+
+np.random.seed(0)
+
+N = 5000  # Nombre de scénarios
+d = 5  # Nombre de facteurs
+lr = 0.01 # Learning rate
+hidden = 5 # Nombre de neurons
+epochs = 20000
+
+# Initialisation des poids
+
+W1 = np.random.randn(d, hidden) * 0.1
+b1 = np.zeros((1, hidden))
+
+W2 = np.random.randn(hidden, 1) * 0.1
+b2 = np.zeros((1, 1))
+
+# Fonction d'activatin et sa dérivée
+def relu(x):
+    return np.maximum(x, 0)
+
+def relu_deriv(x):
+    return (x > 0).astype(float)
+
+# Artifical portfolio value
+
+X = np.random.normal(size=(N,d))
+
+y = (
+    2*X[:,0] 
+    - 0.5*X[:,1]**2
+    + np.sin(X[:,2])
+    + 0.3*X[:,3]*X[:,4]
+)
+
+y = y.reshape(-1,1)
+
+for epoch in range(epochs):
+    
+    # Forward pass
+    z1 = X @ W1 + b1
+    a1 = relu(z1)
+
+    z2 = a1 @ W2 + b2
+    y_pred = z2
+
+    # Loss fuction
+    Loss = np.mean((y_pred - y)**2)
+
+    # Backward pass
+    dL_dy = 2*(y_pred - y)/N
+    dW2 = a1.T @ dL_dy
+    db2 = np.sum(dL_dy, axis=0, keepdims=True)
+    da1 = dL_dy @ W2.T
+    dz1 = da1 * relu_deriv(z1)
+    dW1 = X.T @ dz1
+    db1 = np.sum(dz1, axis=0, keepdims=True)
+
+    #Adjustments
+    W2 -= dW2 * lr
+    W1 -= dW1 * lr
+    b1 -= db1 * lr
+    b2 -= db2 * lr
+
+    if epoch % 200 == 0:
+        print(Loss, epoch)
+    
+print(np.column_stack((y, y_pred))[:50])
+    
+    
+
